@@ -12,8 +12,8 @@
 |---|---|
 | Originalité de l'approche | Pas de jeu dans un cadre : la balle parcourt tout l'écran et les briques sont les vrais éléments du site, qui restent fonctionnels tant qu'ils tiennent debout |
 | Qualité de la réalisation | Moteur testé (vitest), API sécurisée et testée (supertest), CI GitHub Actions, partie complète jouée automatiquement dans un navigateur |
-| Mécaniques proposées | 9 conséquences réelles, solidité selon l'importance (h1 = 3 coups), combo ×5, bonus cachés, débris à rattraper, Ctrl+Z payant, boss final 404 |
-| Plaisir | Le site retombe en HTML brut, passe en Comic Sans, change de couleurs ; sons générés, classement des casseurs |
+| Mécaniques proposées | 12 conséquences réelles (dont l'effondrement du site), solidité selon l'importance (h1 = 3 coups), combo ×5, bonus cachés, débris à rattraper, Ctrl+Z payant, boss final 404 |
+| Plaisir | Le site retombe en HTML brut, mélange le français et l'arabe, joue faux, s'effondre ; sons et musique générés, classement des casseurs |
 
 ## Tout fonctionne… et tout se casse
 
@@ -25,7 +25,10 @@
 | Logo | Retour en haut de page | L'onglet devient 💥 (titre + icône) |
 | Menu | Navigation vers les sections | Le lien disparaît |
 | Bannière cookies | Choix enregistré, « Gérer les cookies » la rappelle | « Tous les cookies acceptés » + multi-balles |
-| Formulaire « Signaler une casse » | Envoi réel, numéro de ticket | Bouton cassé : plus d'envoi possible |
+| Recherche 🔍 | Surligne chaque occurrence, compteur, ↑ ↓ (CSS Highlight API, sans toucher au DOM) | Disparaît, le surlignage s'éteint |
+| Langue FR / ع | Tout le site en arabe, de droite à gauche, choix retenu | Les deux langues se mélangent, le sens de lecture s'inverse |
+| Platine 🎵 | 3 boucles 8 bits générées par le code, lecture, volume | La musique joue faux |
+| Fondations 🧱 (3 coups) | — | Le site penche et tous les éléments s'affaissent : viser devient plus dur |
 | Classement | Scores réels | Les lignes tombent une à une |
 | Tableau de bord (score, vies) | Affiche la partie | +100 chacun, mais on joue à l'aveugle |
 
@@ -37,7 +40,8 @@ Souris ou doigt pour la raquette · `←` `→` · `Espace` lancer / pause · `C
 ## Accessibilité et éco-conception
 - Le site est entièrement utilisable sans jouer ; lien d'évitement, focus visible, annonces `aria-live`
 - `prefers-reduced-motion` : pas de chute animée, pas de défilement doux
-- Polices système, sons générés par le code (aucun fichier audio), boucle d'animation arrêtée dès qu'il n'y a rien à animer
+- Polices système, sons et musique générés par le code (aucun fichier audio), boucle d'animation arrêtée dès qu'il n'y a rien à animer, musique coupée quand l'onglet est caché
+- Site entièrement traduit en arabe (RTL) ; un test vérifie que chaque texte français a sa traduction
 
 ## Lancer en local
 1. `cp .env.example .env` (Windows : `copy .env.example .env`)
@@ -49,10 +53,11 @@ PostgreSQL (optionnel) : `docker compose up -d db`, puis
 `DATABASE_URL=postgres://ndi:ndi_dev_only@localhost:5432/ndi` dans `.env`.
 
 ## Architecture
-- `apps/web/src/site` : le site réel (en-tête, accueil, principe, classement, formulaire, pied de page)
-- `apps/web/src/game` : `engine.ts` (physique pure, testée), `Demolition.ts` (moteur pleine page), `effects.ts` (conséquences réversibles), `sound.ts`
+- `apps/web/src/site` : le site réel (en-tête, recherche, accueil, principe, classement, platine, pied de page, fondations)
+- `apps/web/src/i18n` : dictionnaire FR / AR et mode « mélangé »
+- `apps/web/src/game` : `engine.ts` (physique pure, testée), `Demolition.ts` (moteur pleine page), `effects.ts` (conséquences réversibles), `sound.ts`, `music.ts`
 - `apps/web/src/styles` : `game.css` (toujours actif) et `site.css` (dépend de la classe `.styled`, retirée quand on casse `style.css`)
-- `apps/api` : Express (`/api/health`, `GET|POST /api/scores`, `POST /api/reports`)
+- `apps/api` : Express (`/api/health`, `GET|POST /api/scores`)
 - `api/index.ts` : point d'entrée Vercel · `db/init` : schéma SQL
 
 ## Tests

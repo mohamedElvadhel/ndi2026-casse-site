@@ -12,3 +12,8 @@
 | 02/12/2026 | Ctrl+Z payant (50 pts), débris rattrapables (+5), boss final 404 | Donner des choix au joueur et une vraie fin de partie | Mohamed |
 | 02/12/2026 | Barème mis à jour : score ≤ briques × 55 + 500 | Inclut débris rattrapés, bonus du tableau de bord et vies restantes | Mohamed |
 | 02/12/2026 | Déviation aléatoire légère au rebond sur la raquette | Éviter une balle bloquée en aller-retour vertical | Mohamed |
+| 02/12/2026 | Formulaire « Signaler une casse » retiré | Aucune utilité réelle pour le visiteur : les messages n'étaient lus par personne | Mohamed |
+| 02/12/2026 | Ajout de la recherche, du bouton FR / ع et de la platine musicale, tous cassables | Des outils compris immédiatement, dont la casse se voit ou s'entend | Mohamed |
+| 02/12/2026 | Ajout des fondations : le site penche et s'affaisse | Le moment le plus spectaculaire de la partie | Mohamed |
+| 02/12/2026 | Recherche par CSS Custom Highlight API | Surligner sans modifier le DOM, donc sans conflit avec React ni avec le moteur | Mohamed |
+| 02/12/2026 | Traduction arabe complète, vérifiée par TypeScript et par un test | Équipe de Nouakchott ; aucune clé oubliée possible | Mohamed |
