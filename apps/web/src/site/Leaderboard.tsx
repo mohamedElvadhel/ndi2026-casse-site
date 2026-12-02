@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useI18n } from '../i18n';
 
 export type Score = { id: number; pseudo: string; score: number; bricks: number; durationMs: number };
 
@@ -8,6 +9,7 @@ export const fmtDuration = (ms: number) =>
 type Props = { refreshKey: number; onLoaded: () => void };
 
 export function Leaderboard({ refreshKey, onLoaded }: Props) {
+  const { t } = useI18n();
   const [scores, setScores] = useState<Score[] | null>(null);
   const [error, setError] = useState(false);
 
@@ -34,16 +36,16 @@ export function Leaderboard({ refreshKey, onLoaded }: Props) {
   return (
     <section id="classement" className="section" aria-labelledby="classement-title">
       <h2 id="classement-title" data-brick data-label="le titre « Classement »">
-        Classement des casseurs
+        {t('board.title')}
       </h2>
       {error && (
         <p className="notice" data-brick data-label="le message d’erreur">
-          Classement indisponible pour le moment.
+          {t('board.error')}
         </p>
       )}
       {scores && scores.length === 0 && (
         <p className="notice" data-brick data-label="le classement vide">
-          Personne n’a encore cassé ce site. La première place est libre.
+          {t('board.empty')}
         </p>
       )}
       {scores && scores.length > 0 && (
@@ -51,11 +53,11 @@ export function Leaderboard({ refreshKey, onLoaded }: Props) {
           {scores.map((s, i) => (
             <li key={s.id} data-brick data-effect="leaderboard" data-label={`la ligne de ${s.pseudo}`}>
               <span className="rank">{i + 1}</span>
-              <span className="who">{s.pseudo}</span>
-              <span className="pts">{s.score} pts</span>
-              <span className="meta">
-                {s.bricks} éléments · {fmtDuration(s.durationMs)}
+              <span className="who" dir="auto">
+                {s.pseudo}
               </span>
+              <span className="pts">{t('board.pts', { n: s.score })}</span>
+              <span className="meta">{t('board.meta', { b: s.bricks, t: fmtDuration(s.durationMs) })}</span>
             </li>
           ))}
         </ol>

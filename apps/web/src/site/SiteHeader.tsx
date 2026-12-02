@@ -1,24 +1,28 @@
-const LINKS: [string, string][] = [
-  ['#principe', 'Le principe'],
-  ['#classement', 'Classement'],
-  ['#signaler', 'Signaler une casse'],
+import { useI18n, type Key } from '../i18n';
+import { PageSearch } from './PageSearch';
+
+const LINKS: [string, Key][] = [
+  ['#principe', 'nav.principe'],
+  ['#classement', 'nav.classement'],
+  ['#ambiance', 'nav.ambiance'],
 ];
 
 type Props = { dark: boolean; onToggleTheme: () => void };
 
 export function SiteHeader({ dark, onToggleTheme }: Props) {
+  const { t, lang, setLang } = useI18n();
   return (
     <header className="site-header">
       <a href="#accueil" className="logo" data-brick data-hp="2" data-effect="title" data-label="le logo">
         Casse<span aria-hidden="true">/</span>site
       </a>
 
-      <nav aria-label="Navigation principale">
+      <nav aria-label={t('nav.label')}>
         <ul>
-          {LINKS.map(([href, text]) => (
+          {LINKS.map(([href, key]) => (
             <li key={href}>
-              <a href={href} data-brick data-effect="nav" data-label={`le lien « ${text} »`}>
-                {text}
+              <a href={href} data-brick data-effect="nav" data-label={`le lien ${href}`}>
+                {t(key)}
               </a>
             </li>
           ))}
@@ -26,12 +30,19 @@ export function SiteHeader({ dark, onToggleTheme }: Props) {
       </nav>
 
       <div className="header-tools">
-        <span className="file-chip" data-brick data-effect="stylesheet" data-label="style.css" title="La feuille de style du site">
-          style.css
-        </span>
-        <span className="file-chip" data-brick data-effect="font" data-label="la police" title="La police du site">
-          police.woff2
-        </span>
+        <PageSearch />
+        <button
+          type="button"
+          className="lang-toggle"
+          lang={lang === 'fr' ? 'ar' : 'fr'}
+          aria-label={t('lang.switchLabel')}
+          onClick={() => setLang(lang === 'fr' ? 'ar' : 'fr')}
+          data-brick
+          data-effect="lang"
+          data-label="le sélecteur de langue"
+        >
+          {t('lang.switch')}
+        </button>
         <button
           type="button"
           className="theme-toggle"
@@ -41,8 +52,14 @@ export function SiteHeader({ dark, onToggleTheme }: Props) {
           data-effect="theme"
           data-label="le sélecteur de thème"
         >
-          {dark ? '☀️ Clair' : '🌙 Sombre'}
+          {dark ? t('theme.toLight') : t('theme.toDark')}
         </button>
+        <span className="file-chip" data-brick data-effect="stylesheet" data-label="style.css" dir="ltr">
+          style.css
+        </span>
+        <span className="file-chip" data-brick data-effect="font" data-label="la police" dir="ltr">
+          police.woff2
+        </span>
       </div>
     </header>
   );

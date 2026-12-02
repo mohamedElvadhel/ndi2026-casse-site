@@ -10,8 +10,8 @@ let muted = (() => {
   }
 })();
 
-function audio(): AudioContext | null {
-  if (muted) return null;
+/** Contexte audio partagé (bruitages et musique), créé au premier geste de l'utilisateur. */
+export function sharedAudio(): AudioContext | null {
   try {
     ctx ??= new AudioContext();
     if (ctx.state === 'suspended') void ctx.resume();
@@ -19,6 +19,10 @@ function audio(): AudioContext | null {
   } catch {
     return null;
   }
+}
+
+function audio(): AudioContext | null {
+  return muted ? null : sharedAudio();
 }
 
 function tone(freq: number, dur: number, type: OscillatorType = 'square', vol = 0.04, slideTo?: number) {

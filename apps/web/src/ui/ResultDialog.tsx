@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { Hud } from '../game/Demolition';
+import { useI18n, type Key } from '../i18n';
 import { fmtDuration } from '../site/Leaderboard';
 
 type Props = {
@@ -10,10 +11,11 @@ type Props = {
 };
 
 export function ResultDialog({ hud, onReplay, onClose, onSaved }: Props) {
+  const { t } = useI18n();
   const won = hud.phase === 'won';
   const [pseudo, setPseudo] = useState('');
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent'>('idle');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Key | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const canSave = hud.broken > 0 && hud.elapsedMs >= 1000;
 
@@ -35,28 +37,31 @@ export function ResultDialog({ hud, onReplay, onClose, onSaved }: Props) {
           durationMs: hud.elapsedMs,
         }),
       });
-      if (res.status === 429) throw new Error('Trop d’envois, réessayez dans une minute.');
-      if (!res.ok) throw new Error('Pseudo invalide : lettres, chiffres, espaces, - _ . (20 max).');
+      if (!res.ok) {
+        setStatus('idle');
+        setError(res.status === 429 ? 'err.rate' : 'err.pseudo');
+        return;
+      }
       setStatus('sent');
       setError(null);
       onSaved();
-    } catch (err) {
+    } catch {
       setStatus('idle');
-      setError(err instanceof Error ? err.message : 'Envoi impossible.');
+      setError('err.generic');
     }
   }
 
   return (
     <div className="dialog-backdrop">
       <div className="dialog" role="dialog" aria-modal="true" aria-labelledby="result-title">
-        <h2 id="result-title">{won ? 'Site redémarré 🎉' : 'Le site a survécu… en partie'}</h2>
+        <h2 id="result-title">{won ? t('result.won') : t('result.lost')}</h2>
         <p className="dialog-stats">
-          <b>{hud.score}</b> points · <b>{hud.broken}</b> éléments cassés · {fmtDuration(hud.elapsedMs)}
+          {t('result.stats', { s: hud.score, b: hud.broken, t: fmtDuration(hud.elapsedMs) })}
         </p>
 
         {canSave && status !== 'sent' && (
           <form onSubmit={save} className="dialog-form">
-            <label htmlFor="result-pseudo">Votre pseudo pour le classement</label>
+            <label htmlFor="result-pseudo">{t('result.pseudo')}</label>
             <div className="dialog-row">
               <input
                 ref={inputRef}
@@ -66,26 +71,27 @@ export function ResultDialog({ hud, onReplay, onClose, onSaved }: Props) {
                 maxLength={20}
                 required
                 autoComplete="nickname"
+                dir="auto"
               />
               <button type="submit" disabled={status === 'sending'}>
-                {status === 'sending' ? 'Envoi…' : 'Enregistrer'}
+                {status === 'sending' ? t('result.sending') : t('result.save')}
               </button>
             </div>
           </form>
         )}
-        {status === 'sent' && <p role="status">Score enregistré ✔</p>}
+        {status === 'sent' && <p role="status">{t('result.saved')}</p>}
         {error && (
           <p className="dialog-error" role="alert">
-            {error}
+            {t(error)}
           </p>
         )}
 
         <div className="dialog-actions">
           <button type="button" onClick={onReplay}>
-            Rejouer
+            {t('result.replay')}
           </button>
           <button type="button" className="secondary" onClick={onClose}>
-            {won ? 'Fermer' : 'Réparer et fermer'}
+            {won ? t('result.close') : t('result.closeRepair')}
           </button>
         </div>
       </div>

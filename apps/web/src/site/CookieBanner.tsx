@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useI18n } from '../i18n';
 
 const KEY = 'casse-site:cookies';
 export const COOKIES_RESET_EVENT = 'casse-site:cookies-reset';
@@ -13,6 +14,7 @@ const read = () => {
 
 /** Bannière fonctionnelle : le choix est vraiment enregistré, et « Gérer les cookies » la fait revenir. */
 export function CookieBanner() {
+  const { t } = useI18n();
   const [choice, setChoice] = useState<string | null>(read);
 
   useEffect(() => {
@@ -36,22 +38,19 @@ export function CookieBanner() {
     <div
       className="cookies"
       role="region"
-      aria-label="Cookies"
+      aria-label={t('cookies.label')}
       data-brick
       data-effect="cookies"
       data-power="multi"
       data-label="la bannière cookies"
     >
-      <p>
-        🍪 Ce site n’utilise qu’un seul « cookie » : votre réponse à cette bannière, gardée dans votre navigateur. Aucun
-        traceur, aucune pub.
-      </p>
+      <p>{t('cookies.text')}</p>
       <div className="cookies-actions">
         <button type="button" onClick={() => decide('acceptes')}>
-          Accepter
+          {t('cookies.accept')}
         </button>
         <button type="button" className="secondary" onClick={() => decide('refuses')}>
-          Refuser
+          {t('cookies.refuse')}
         </button>
       </div>
     </div>

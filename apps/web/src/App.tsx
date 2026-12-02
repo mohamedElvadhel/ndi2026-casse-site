@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Demolition, type Hud as HudState } from './game/Demolition';
 import { sfx } from './game/sound';
+import { useI18n } from './i18n';
 import { CookieBanner } from './site/CookieBanner';
 import { Hero } from './site/Hero';
 import { Leaderboard } from './site/Leaderboard';
 import { Principle } from './site/Principle';
-import { ReportForm } from './site/ReportForm';
+import { MusicDeck } from './site/MusicDeck';
 import { SiteFooter } from './site/SiteFooter';
 import { SiteHeader } from './site/SiteHeader';
 import { Hud } from './ui/Hud';
@@ -36,7 +37,8 @@ export function App() {
   const [muted, setMuted] = useState(sfx.isMuted());
   const [boardKey, setBoardKey] = useState(0);
   const [brickCount, setBrickCount] = useState(0);
-  const [toast, setToast] = useState<string | null>(null);
+  const { t } = useI18n();
+  const [toast, setToast] = useState<HudState['message']>(null);
 
   // Thème : fonctionne vraiment, et le choix est retenu.
   useEffect(() => {
@@ -96,7 +98,8 @@ export function App() {
 
   useEffect(() => {
     document.documentElement.classList.toggle('demolition', active);
-  }, [active]);
+    document.documentElement.dataset.phase = phase;
+  }, [active, phase]);
 
   // Messages du moteur : affichés quelques secondes et lus par les lecteurs d'écran.
   useEffect(() => {
@@ -123,7 +126,7 @@ export function App() {
   return (
     <>
       <a className="skip" href="#contenu">
-        Aller au contenu
+        {t('skip')}
       </a>
 
       <div id="site">
@@ -133,7 +136,7 @@ export function App() {
           <Hero onStart={start} brickCount={brickCount} />
           <Principle />
           <Leaderboard refreshKey={boardKey} onLoaded={recount} />
-          <ReportForm />
+          <MusicDeck />
         </main>
         <SiteFooter />
       </div>
@@ -154,7 +157,7 @@ export function App() {
       <canvas ref={canvasRef} className="playfield" aria-hidden="true" />
 
       <p className="toast" role="status" aria-live="polite" data-visible={toast ? 'true' : 'false'}>
-        {toast}
+        {toast && t(toast.key, toast.vars)}
       </p>
 
       {hud && (phase === 'won' || phase === 'lost') && (

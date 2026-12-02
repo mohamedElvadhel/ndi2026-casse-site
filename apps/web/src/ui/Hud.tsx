@@ -1,10 +1,5 @@
-import { REPAIR_COST, type Hud as HudState, type Power } from '../game/Demolition';
-
-const POWER_LABEL: Record<Power, string> = {
-  wide: 'Raquette élargie',
-  slow: 'Balle ralentie',
-  multi: 'Multi-balles',
-};
+import { REPAIR_COST, type Hud as HudState } from '../game/Demolition';
+import { useI18n } from '../i18n';
 
 type Props = {
   hud: HudState;
@@ -20,44 +15,45 @@ const scroll = (dir: 1 | -1) => window.scrollBy({ top: dir * window.innerHeight 
 
 /** Tableau de bord : le score et les vies sont eux aussi des briques (+100 chacun, mais on joue à l'aveugle). */
 export function Hud({ hud, muted, onPause, onUndo, onMute, onRepair, onQuit }: Props) {
+  const { t } = useI18n();
   const paused = hud.phase === 'paused';
   return (
-    <div className="hud" role="region" aria-label="Tableau de bord de la démolition">
+    <div className="hud" role="region" aria-label={t('hud.label')}>
       <span className="hud-item" data-brick data-bonus="100" data-effect="hud" data-label="le compteur de points">
-        Score <b>{hud.score}</b>
+        {t('hud.score')} <b>{hud.score}</b>
       </span>
       <span className="hud-item" data-brick data-bonus="100" data-effect="hud" data-label="le compteur de vies">
-        Vies <b aria-label={`${hud.lives} vies`}>{'♥'.repeat(Math.max(hud.lives, 0)) || '–'}</b>
+        {t('hud.lives')} <b aria-label={t('hud.livesLabel', { n: hud.lives })}>{'♥'.repeat(Math.max(hud.lives, 0)) || '–'}</b>
       </span>
       <span className="hud-item">
-        Combo <b>×{Math.min(Math.max(hud.combo, 1), 5)}</b>
+        {t('hud.combo')} <b>×{Math.min(Math.max(hud.combo, 1), 5)}</b>
       </span>
       <span className="hud-item">
-        Reste <b>{hud.left}</b>
+        {t('hud.left')} <b>{hud.left}</b>
       </span>
-      {hud.power && <span className="hud-power">{POWER_LABEL[hud.power]}</span>}
+      {hud.power && <span className="hud-power">{t(`power.${hud.power}`)}</span>}
 
       <span className="hud-actions">
-        <button type="button" className="touch-only" onClick={() => scroll(-1)} aria-label="Remonter la page">
+        <button type="button" className="touch-only" onClick={() => scroll(-1)} aria-label={t('hud.up')}>
           ▲
         </button>
-        <button type="button" className="touch-only" onClick={() => scroll(1)} aria-label="Descendre la page">
+        <button type="button" className="touch-only" onClick={() => scroll(1)} aria-label={t('hud.down')}>
           ▼
         </button>
         <button type="button" onClick={onPause} disabled={hud.phase !== 'playing' && !paused}>
-          {paused ? 'Reprendre' : 'Pause'}
+          {paused ? t('hud.resume') : t('hud.pause')}
         </button>
-        <button type="button" onClick={onUndo} disabled={!hud.canRepair} title={`Réparer le dernier élément (−${REPAIR_COST})`}>
+        <button type="button" onClick={onUndo} disabled={!hud.canRepair} title={t('hud.undoTitle', { c: REPAIR_COST })}>
           Ctrl+Z
         </button>
-        <button type="button" onClick={onMute} aria-pressed={muted} aria-label={muted ? 'Activer le son' : 'Couper le son'}>
+        <button type="button" onClick={onMute} aria-pressed={muted} aria-label={muted ? t('hud.soundOn') : t('hud.soundOff')}>
           {muted ? '🔇' : '🔊'}
         </button>
         <button type="button" onClick={onRepair}>
-          Tout réparer
+          {t('hud.repairAll')}
         </button>
         <button type="button" onClick={onQuit}>
-          Quitter
+          {t('hud.quit')}
         </button>
       </span>
     </div>

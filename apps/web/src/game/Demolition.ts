@@ -9,6 +9,7 @@
 //   data-final         brique de la page 404 de fin
 import { applyEffect, revertAllEffects, revertEffect } from './effects';
 import { bounceWalls, brickPoints, collideBallRect, normalizeSpeed, paddleBounce, type Ball, type Rect } from './engine';
+import type { Key, Vars } from '../i18n/dict';
 import { sfx } from './sound';
 
 export type Phase = 'off' | 'ready' | 'playing' | 'paused' | 'won' | 'lost';
@@ -24,7 +25,7 @@ export type Hud = {
   power: Power | null;
   elapsedMs: number;
   voidMode: boolean;
-  message: string | null;
+  message: { key: Key; vars?: Vars } | null;
   messageId: number;
   canRepair: boolean;
 };
@@ -127,7 +128,7 @@ export class Demolition {
     this.paddle.x = (this.W - this.paddle.w) / 2;
     this.balls = [this.newBall()];
     this.hud.left = this.countSiteBricks();
-    this.say('Démolition armée : cliquez ou appuyez sur Espace pour lancer la balle.');
+    this.say('msg.armed');
     this.loop();
   }
 
@@ -171,7 +172,7 @@ export class Demolition {
     const el = this.stack[this.stack.length - 1];
     if (!active || !el) return;
     if (this.hud.score < REPAIR_COST) {
-      this.say(`Ctrl+Z coûte ${REPAIR_COST} points : pas assez pour réparer.`);
+      this.say('msg.undoCost', { c: REPAIR_COST });
       return;
     }
     this.stack.pop();
@@ -182,7 +183,7 @@ export class Demolition {
     if (this.hud.voidMode) this.hud.voidMode = false;
     this.hud.left = this.countSiteBricks();
     sfx.repair();
-    this.say(`Ctrl+Z : ${el.dataset.label ?? 'élément'} réparé (−${REPAIR_COST}).`);
+    this.say('msg.undone', { c: REPAIR_COST });
   }
 
   /** Remet tout le site en état. */
@@ -318,7 +319,7 @@ export class Demolition {
 
     if (this.hud.left === 0 && !this.hud.voidMode) {
       this.hud.voidMode = true;
-      this.say('Il ne reste plus rien… sauf la page 404. Cassez-la pour redémarrer le site.');
+      this.say('msg.void');
     }
     if (changed) this.emit();
   }
@@ -338,6 +339,10 @@ export class Demolition {
   private breakEl(el: HTMLElement): void {
     const r = el.getBoundingClientRect();
     if (el.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
+    // Si le site s'effondre, on fige la position animée pour que la chute parte du bon endroit.
+    const cs = getComputedStyle(el);
+    if (cs.translate !== 'none') el.style.translate = cs.translate;
+    if (cs.rotate !== 'none') el.style.rotate = cs.rotate;
     el.classList.add('brick-broken');
     el.setAttribute('aria-hidden', 'true');
     el.inert = true;
@@ -383,15 +388,15 @@ export class Demolition {
     if (p === 'wide') {
       if (!this.wideUntil) this.movePaddle(this.paddle.x - (PADDLE_WIDE - PADDLE_W) / 2, PADDLE_WIDE);
       this.wideUntil = now + 10_000;
-      this.say('Bonus : raquette élargie (10 s).');
+      this.say('msg.wide');
     } else if (p === 'slow') {
       this.slowUntil = now + 8_000;
-      this.say('Bonus : balle ralentie (8 s).');
+      this.say('msg.slow');
     } else if (this.balls.length < 6) {
       const src = this.balls[0];
       const s = this.currentSpeed();
       for (const a of [-0.6, 0.6]) this.balls.push({ x: src.x, y: src.y, vx: s * Math.sin(a), vy: -s * Math.cos(a), r: BALL_R });
-      this.say('Bonus : multi-balles !');
+      this.say('msg.multi');
     }
     this.hud.power = p;
   }
@@ -404,11 +409,11 @@ export class Demolition {
     if (this.hud.lives <= 0) {
       this.hud.phase = 'lost';
       this.balls = [];
-      this.say(`Partie terminée : ${this.hud.broken} éléments cassés, ${this.hud.score} points.`);
+      this.say('msg.lost', { b: this.hud.broken, s: this.hud.score });
     } else {
       this.hud.phase = 'ready';
       this.balls = [this.newBall()];
-      this.say(`Balle perdue. Il reste ${this.hud.lives} vie${this.hud.lives > 1 ? 's' : ''}.`);
+      this.say('msg.life', { n: this.hud.lives });
     }
     this.emit();
   }
@@ -419,7 +424,7 @@ export class Demolition {
     this.balls = [];
     this.repairAll();
     sfx.win();
-    this.say(`Le site redémarre ! Victoire : ${this.hud.score} points.`);
+    this.say('msg.win', { s: this.hud.score });
   }
 
   // ---------- Débris ----------
@@ -470,6 +475,8 @@ export class Demolition {
     el.removeAttribute('aria-hidden');
     el.inert = false;
     el.style.removeProperty('transform');
+    el.style.removeProperty('translate');
+    el.style.removeProperty('rotate');
     el.style.removeProperty('visibility');
     delete el.dataset.hpLeft;
     delete el.dataset.cracks;
@@ -519,8 +526,8 @@ export class Demolition {
     this.movePaddle(this.paddle.x);
   }
 
-  private say(message: string): void {
-    this.hud.message = message;
+  private say(key: Key, vars?: Vars): void {
+    this.hud.message = { key, vars };
     this.hud.messageId += 1;
     this.emit();
   }
