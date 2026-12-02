@@ -2,7 +2,7 @@
 
 > Défi **Casse-site** (Capgemini) — Nuit de l'Info 2026 · Équipe FST, Université de Nouakchott
 
-Un casse-briques où **les briques sont le site lui-même** : le logo, le menu, le grand titre, les cartes, la bannière cookies, la pub et le pied de page. Chaque élément touché se détache et tombe pour de vrai.
+**Ce site fonctionne. Pour l'instant.** Chaque lien, bouton, titre et formulaire de la page marche vraiment — et chacun peut être cassé par la balle, avec une vraie conséquence.
 
 **Démo en ligne** : https://ndi2026-casse-site.vercel.app · **Dépôt** : https://github.com/mohamedElvadhel/ndi2026-casse-site
 
@@ -10,17 +10,34 @@ Un casse-briques où **les briques sont le site lui-même** : le logo, le menu, 
 
 | Critère du défi | Notre réponse |
 |---|---|
-| Originalité de l'approche | Les briques sont de vrais éléments HTML (`data-brick`), pas un dessin : on casse littéralement la page |
-| Qualité de la réalisation | Moteur testé (vitest), API sécurisée et testée (supertest), CI GitHub Actions |
-| Mécaniques proposées | Éléments solides à 2 coups, combo ×5, bonus cachés : bouton → raquette élargie, cookies → multi-balles, pub → balle ralentie |
-| Plaisir | Fissures, chutes en rotation, classement des casseurs |
+| Originalité de l'approche | Pas de jeu dans un cadre : la balle parcourt tout l'écran et les briques sont les vrais éléments du site, qui restent fonctionnels tant qu'ils tiennent debout |
+| Qualité de la réalisation | Moteur testé (vitest), API sécurisée et testée (supertest), CI GitHub Actions, partie complète jouée automatiquement dans un navigateur |
+| Mécaniques proposées | 9 conséquences réelles, solidité selon l'importance (h1 = 3 coups), combo ×5, bonus cachés, débris à rattraper, Ctrl+Z payant, boss final 404 |
+| Plaisir | Le site retombe en HTML brut, passe en Comic Sans, change de couleurs ; sons générés, classement des casseurs |
 
-## Fonctionnalités
-- Jeu à la souris, au doigt ou au clavier (← →, Espace, Échap)
-- Classement : API Express, validation zod, helmet, limitation de débit
-- Stockage PostgreSQL, ou en mémoire si aucune base n'est configurée
-- Accessibilité : lien d'évitement, focus visible, annonces `aria-live`, `prefers-reduced-motion` respecté
-- Éco-conception : polices système, aucune dépendance graphique, boucle d'animation coupée hors partie
+## Tout fonctionne… et tout se casse
+
+| Élément | Fonctionne vraiment | Une fois cassé |
+|---|---|---|
+| Brique `style.css` | — | Le site retombe en HTML brut |
+| Brique `police.woff2` | — | La police saute, le navigateur improvise |
+| Sélecteur de thème | Clair / sombre, choix retenu | Couleurs aléatoires |
+| Logo | Retour en haut de page | L'onglet devient 💥 (titre + icône) |
+| Menu | Navigation vers les sections | Le lien disparaît |
+| Bannière cookies | Choix enregistré, « Gérer les cookies » la rappelle | « Tous les cookies acceptés » + multi-balles |
+| Formulaire « Signaler une casse » | Envoi réel, numéro de ticket | Bouton cassé : plus d'envoi possible |
+| Classement | Scores réels | Les lignes tombent une à une |
+| Tableau de bord (score, vies) | Affiche la partie | +100 chacun, mais on joue à l'aveugle |
+
+Quand tout est cassé, une page **404** apparaît : l'abattre redémarre le site et termine la partie.
+
+## Commandes
+Souris ou doigt pour la raquette · `←` `→` · `Espace` lancer / pause · `Ctrl+Z` réparer le dernier élément (−50 pts) · `Échap` pause. Faire défiler la page pendant la partie amène d'autres éléments sous la balle (boutons ▲ ▼ sur écran tactile).
+
+## Accessibilité et éco-conception
+- Le site est entièrement utilisable sans jouer ; lien d'évitement, focus visible, annonces `aria-live`
+- `prefers-reduced-motion` : pas de chute animée, pas de défilement doux
+- Polices système, sons générés par le code (aucun fichier audio), boucle d'animation arrêtée dès qu'il n'y a rien à animer
 
 ## Lancer en local
 1. `cp .env.example .env` (Windows : `copy .env.example .env`)
@@ -32,10 +49,11 @@ PostgreSQL (optionnel) : `docker compose up -d db`, puis
 `DATABASE_URL=postgres://ndi:ndi_dev_only@localhost:5432/ndi` dans `.env`.
 
 ## Architecture
-- `apps/web` : React + Vite + TypeScript (`src/game/engine.ts` : logique pure ; `src/game/Game.ts` : rendu et DOM)
-- `apps/api` : Express (`/api/health`, `GET|POST /api/scores`)
-- `api/index.ts` : point d'entrée Vercel qui sert l'application Express
-- `db/init` : schéma SQL
+- `apps/web/src/site` : le site réel (en-tête, accueil, principe, classement, formulaire, pied de page)
+- `apps/web/src/game` : `engine.ts` (physique pure, testée), `Demolition.ts` (moteur pleine page), `effects.ts` (conséquences réversibles), `sound.ts`
+- `apps/web/src/styles` : `game.css` (toujours actif) et `site.css` (dépend de la classe `.styled`, retirée quand on casse `style.css`)
+- `apps/api` : Express (`/api/health`, `GET|POST /api/scores`, `POST /api/reports`)
+- `api/index.ts` : point d'entrée Vercel · `db/init` : schéma SQL
 
 ## Tests
 `npm test` (vitest + supertest) · `npm run lint` (TypeScript)
