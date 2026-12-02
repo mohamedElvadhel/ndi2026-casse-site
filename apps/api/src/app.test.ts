@@ -55,19 +55,6 @@ describe('API Casse-site', () => {
     await request(app).post('/api/scores').send({ ...valid, score: 20 * 55 + 500 }).expect(201);
   });
 
-  it('enregistre un signalement et renvoie un numéro de ticket', async () => {
-    const res = await request(app)
-      .post('/api/reports')
-      .send({ element: 'le menu', message: 'Il est tombé tout seul.' });
-    expect(res.status).toBe(201);
-    expect(res.body.ticket).toBe(1);
-  });
-
-  it('refuse un signalement vide ou avec du HTML', async () => {
-    await request(app).post('/api/reports').send({ element: '', message: 'x' }).expect(400);
-    await request(app).post('/api/reports').send({ element: 'menu', message: '<img src=x>' }).expect(400);
-  });
-
   it('renvoie 404 JSON sur une route inconnue', async () => {
     const res = await request(app).get('/api/nope');
     expect(res.status).toBe(404);

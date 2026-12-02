@@ -12,14 +12,6 @@ import { createStore, type ScoreStore } from './store';
 export const MAX_POINTS_PER_BRICK = 55;
 export const MAX_BONUS = 500;
 
-const shortText = (max: number) =>
-  z
-    .string()
-    .trim()
-    .min(1, 'champ requis')
-    .max(max, `${max} caractères maximum`)
-    .regex(/^[^<>]*$/, 'les chevrons < > ne sont pas autorisés');
-
 export const scoreSchema = z
   .strictObject({
     pseudo: z
@@ -36,11 +28,6 @@ export const scoreSchema = z
     message: 'score incohérent avec le nombre de briques',
     path: ['score'],
   });
-
-export const reportSchema = z.strictObject({
-  element: shortText(60),
-  message: shortText(280),
-});
 
 export function createApp(store: ScoreStore = createStore()) {
   const app = express();
@@ -78,16 +65,6 @@ export function createApp(store: ScoreStore = createStore()) {
     if (!parsed.success) return void invalid(res, parsed.error);
     try {
       res.status(201).json(await store.add(parsed.data));
-    } catch (err) {
-      next(err);
-    }
-  });
-
-  app.post('/api/reports', writeLimiter, async (req, res, next) => {
-    const parsed = reportSchema.safeParse(req.body);
-    if (!parsed.success) return void invalid(res, parsed.error);
-    try {
-      res.status(201).json(await store.addReport(parsed.data));
     } catch (err) {
       next(err);
     }
