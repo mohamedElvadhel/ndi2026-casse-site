@@ -4,7 +4,7 @@
 
 Un casse-briques où **les briques sont le site lui-même** : le logo, le menu, le grand titre, les cartes, la bannière cookies, la pub et le pied de page. Chaque élément touché se détache et tombe pour de vrai.
 
-**Démo en ligne** : à compléter · **Dépôt** : https://github.com/mohamedElvadhel/ndi2026-casse-site
+**Démo en ligne** : https://ndi2026-casse-site.vercel.app · **Dépôt** : https://github.com/mohamedElvadhel/ndi2026-casse-site
 
 ## Défi visé
 
