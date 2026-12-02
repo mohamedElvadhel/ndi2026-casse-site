@@ -1,178 +1,174 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { FakeSite } from './FakeSite';
-import { Game, type Hud, type Power } from './game/Game';
-import { Leaderboard } from './Leaderboard';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Demolition, type Hud as HudState } from './game/Demolition';
+import { sfx } from './game/sound';
+import { CookieBanner } from './site/CookieBanner';
+import { Hero } from './site/Hero';
+import { Leaderboard } from './site/Leaderboard';
+import { Principle } from './site/Principle';
+import { ReportForm } from './site/ReportForm';
+import { SiteFooter } from './site/SiteFooter';
+import { SiteHeader } from './site/SiteHeader';
+import { Hud } from './ui/Hud';
+import { NotFound } from './ui/NotFound';
+import { ResultDialog } from './ui/ResultDialog';
 
-const POWER_LABEL: Record<Power, string> = {
-  wide: 'Raquette élargie',
-  slow: 'Balle ralentie',
-  multi: 'Multi-balles',
+const THEME_KEY = 'casse-site:theme';
+const INTERACTIVE = 'a, button, input, textarea, select, label, summary, [role="dialog"]';
+
+const readTheme = () => {
+  try {
+    const saved = localStorage.getItem(THEME_KEY);
+    if (saved) return saved === 'dark';
+  } catch {
+    /* stockage indisponible */
+  }
+  return window.matchMedia('(prefers-color-scheme: dark)').matches;
 };
 
-const REPO_URL = 'https://github.com/mohamedElvadhel/ndi2026-casse-site';
+const isTyping = (t: EventTarget | null) =>
+  t instanceof HTMLElement && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName));
 
 export function App() {
-  const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const gameRef = useRef<Game | null>(null);
-  const [hud, setHud] = useState<Hud | null>(null);
+  const game = useRef<Demolition | null>(null);
+  const [hud, setHud] = useState<HudState | null>(null);
+  const [dark, setDark] = useState(readTheme);
+  const [muted, setMuted] = useState(sfx.isMuted());
+  const [boardKey, setBoardKey] = useState(0);
+  const [brickCount, setBrickCount] = useState(0);
+  const [toast, setToast] = useState<string | null>(null);
 
+  // Thème : fonctionne vraiment, et le choix est retenu.
   useEffect(() => {
-    const stage = stageRef.current;
-    const canvas = canvasRef.current;
-    if (!stage || !canvas) return;
-    const game = new Game(stage, canvas, setHud);
-    gameRef.current = game;
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    try {
+      localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light');
+    } catch {
+      /* stockage indisponible */
+    }
+  }, [dark]);
 
-    const typing = (t: EventTarget | null) =>
-      t instanceof HTMLElement && ['INPUT', 'TEXTAREA', 'BUTTON', 'A'].includes(t.tagName);
+  // Moteur + commandes clavier / souris.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const g = new Demolition(canvas, setHud);
+    game.current = g;
 
     const onKey = (down: boolean) => (e: KeyboardEvent) => {
-      if (typing(e.target)) return;
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      if (g.phase === 'off' || isTyping(e.target)) return;
+      if (down && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault();
-        game.setKey(e.key === 'ArrowLeft' ? 'left' : 'right', down);
-      } else if (down && (e.key === ' ' || e.key === 'Enter')) {
+        g.undo();
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         e.preventDefault();
-        game.primaryAction();
+        g.setKey(e.key === 'ArrowLeft' ? 'left' : 'right', down);
+      } else if (down && e.key === ' ') {
+        e.preventDefault();
+        g.primary();
       } else if (down && e.key === 'Escape') {
-        game.togglePause();
+        g.togglePause();
       }
     };
     const keydown = onKey(true);
     const keyup = onKey(false);
-    let resizeTimer = 0;
-    const onResize = () => {
-      clearTimeout(resizeTimer);
-      resizeTimer = window.setTimeout(() => game.measure(), 120);
+    const move = (e: PointerEvent) => g.pointerTo(e.clientX);
+    const down = (e: PointerEvent) => {
+      g.pointerTo(e.clientX);
+      if (g.phase === 'ready' && !(e.target as Element).closest(INTERACTIVE)) g.launch();
     };
 
     window.addEventListener('keydown', keydown);
     window.addEventListener('keyup', keyup);
-    window.addEventListener('resize', onResize);
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerdown', down);
     return () => {
       window.removeEventListener('keydown', keydown);
       window.removeEventListener('keyup', keyup);
-      window.removeEventListener('resize', onResize);
-      game.destroy();
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerdown', down);
+      g.destroy();
     };
   }, []);
 
-  const phase = hud?.phase ?? 'ready';
-  const over = phase === 'won' || phase === 'lost';
+  const phase = hud?.phase ?? 'off';
+  const active = phase !== 'off';
 
-  const result = useMemo(
-    () =>
-      over && hud && hud.broken > 0 && hud.elapsedMs >= 1000
-        ? { score: hud.score, bricks: hud.broken, durationMs: hud.elapsedMs }
-        : null,
-    // Volontaire : le résultat est figé au moment où la partie se termine.
-    [over],
-  );
+  useEffect(() => {
+    document.documentElement.classList.toggle('demolition', active);
+  }, [active]);
 
-  const announce =
-    phase === 'won'
-      ? `Bravo, le site est entièrement cassé ! ${hud?.score} points.`
-      : phase === 'lost'
-        ? `Partie terminée : ${hud?.broken} briques cassées, ${hud?.score} points.`
-        : phase === 'paused'
-          ? 'Pause.'
-          : hud?.power
-            ? `Bonus : ${POWER_LABEL[hud.power]}.`
-            : '';
+  // Messages du moteur : affichés quelques secondes et lus par les lecteurs d'écran.
+  useEffect(() => {
+    if (!hud?.message) return;
+    setToast(hud.message);
+    const t = window.setTimeout(() => setToast(null), 4000);
+    return () => window.clearTimeout(t);
+  }, [hud?.messageId, hud?.message]);
+
+  const recount = useCallback(() => {
+    requestAnimationFrame(() => setBrickCount(document.querySelectorAll('#site [data-brick]').length));
+  }, []);
+
+  const start = () => {
+    (document.activeElement as HTMLElement | null)?.blur();
+    game.current?.start();
+  };
+
+  const toggleMute = () => {
+    sfx.setMuted(!muted);
+    setMuted(!muted);
+  };
 
   return (
     <>
-      <a className="skip" href="#jeu">
-        Aller au jeu
+      <a className="skip" href="#contenu">
+        Aller au contenu
       </a>
-      <header className="top">
-        <h1>
-          Casse-site <span aria-hidden="true">🧱</span>
-        </h1>
-        <p>
-          Ce site est une brique. Celui-là aussi. Et ce bouton. <strong>Cassez tout.</strong>
-        </p>
-      </header>
 
-      <main>
-        <div className="hud" aria-label="Tableau de bord">
-          <span>
-            Score <b>{hud?.score ?? 0}</b>
-          </span>
-          <span>
-            Vies <b aria-label={`${hud?.lives ?? 3} vies`}>{'♥'.repeat(Math.max(hud?.lives ?? 3, 0)) || '—'}</b>
-          </span>
-          <span>
-            Briques <b>{hud ? `${hud.left}/${hud.total}` : '—'}</b>
-          </span>
-          <span>
-            Combo <b>×{Math.min(Math.max(hud?.combo ?? 0, 1), 5)}</b>
-          </span>
-          {hud?.power && <span className="power">{POWER_LABEL[hud.power]}</span>}
-        </div>
+      <div id="site">
+        <CookieBanner />
+        <SiteHeader dark={dark} onToggleTheme={() => setDark((d) => !d)} />
+        <main id="contenu">
+          <Hero onStart={start} brickCount={brickCount} />
+          <Principle />
+          <Leaderboard refreshKey={boardKey} onLoaded={recount} />
+          <ReportForm />
+        </main>
+        <SiteFooter />
+      </div>
 
-        <div
-          id="jeu"
-          ref={stageRef}
-          className={`stage phase-${phase}`}
-          tabIndex={0}
-          aria-describedby="aide"
-          onPointerMove={(e) => gameRef.current?.pointerTo(e.clientX)}
-          onPointerDown={(e) => {
-            gameRef.current?.pointerTo(e.clientX);
-            if (phase === 'ready') gameRef.current?.launch();
+      {hud && active && (
+        <Hud
+          hud={hud}
+          muted={muted}
+          onPause={() => game.current?.togglePause()}
+          onUndo={() => game.current?.undo()}
+          onMute={toggleMute}
+          onRepair={() => game.current?.repairAll()}
+          onQuit={() => game.current?.quit()}
+        />
+      )}
+      {hud?.voidMode && active && <NotFound />}
+
+      <canvas ref={canvasRef} className="playfield" aria-hidden="true" />
+
+      <p className="toast" role="status" aria-live="polite" data-visible={toast ? 'true' : 'false'}>
+        {toast}
+      </p>
+
+      {hud && (phase === 'won' || phase === 'lost') && (
+        <ResultDialog
+          key={`${phase}-${hud.elapsedMs}`}
+          hud={hud}
+          onReplay={start}
+          onClose={() => {
+            game.current?.repairAll();
+            game.current?.quit();
           }}
-        >
-          <FakeSite />
-          <canvas ref={canvasRef} className="playfield" aria-hidden="true" />
-
-          {phase === 'ready' && (
-            <p className="hint">Cliquez, touchez ou appuyez sur Espace pour lancer la balle</p>
-          )}
-          {(phase === 'paused' || over) && (
-            <div className="overlay">
-              <p className="overlay-title">
-                {phase === 'paused' ? 'Pause' : phase === 'won' ? 'Site détruit 💥' : 'Le site a survécu…'}
-              </p>
-              {over && (
-                <p>
-                  {hud?.broken} briques · {hud?.score} points
-                </p>
-              )}
-              {phase === 'paused' ? (
-                <button onClick={() => gameRef.current?.togglePause()}>Reprendre</button>
-              ) : (
-                <button onClick={() => gameRef.current?.reset()}>Réparer le site et rejouer</button>
-              )}
-            </div>
-          )}
-        </div>
-
-        <p className="sr-only" role="status" aria-live="polite">
-          {announce}
-        </p>
-
-        <div className="controls">
-          <button onClick={() => gameRef.current?.primaryAction()} disabled={over}>
-            {phase === 'ready' ? 'Lancer' : phase === 'paused' ? 'Reprendre' : 'Pause'}
-          </button>
-          <button onClick={() => gameRef.current?.reset()}>Réparer le site</button>
-        </div>
-
-        <p id="aide" className="help">
-          Souris ou doigt pour déplacer la raquette · <kbd>←</kbd> <kbd>→</kbd> au clavier · <kbd>Espace</kbd> lancer /
-          pause · <kbd>Échap</kbd> pause. Les éléments solides demandent deux coups ; le bouton, la bannière cookies et la
-          pub cachent des bonus.
-        </p>
-
-        <Leaderboard result={result} />
-      </main>
-
-      <footer className="bottom">
-        Équipe FST · Université de Nouakchott — Nuit de l’Info 2026, défi « Casse-site ».{' '}
-        <a href={REPO_URL}>Code source (MIT)</a>
-      </footer>
+          onSaved={() => setBoardKey((k) => k + 1)}
+        />
+      )}
     </>
   );
 }
