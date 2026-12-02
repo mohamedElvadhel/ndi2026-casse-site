@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react';
 import { REPAIR_COST, type Hud as HudState } from '../game/Demolition';
 import { useI18n } from '../i18n';
 
@@ -17,8 +18,25 @@ const scroll = (dir: 1 | -1) => window.scrollBy({ top: dir * window.innerHeight 
 export function Hud({ hud, muted, onPause, onUndo, onMute, onRepair, onQuit }: Props) {
   const { t } = useI18n();
   const paused = hud.phase === 'paused';
+  const ref = useRef<HTMLDivElement>(null);
+
+  // Mesure la hauteur réelle du tableau pour faire descendre le site juste en dessous.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const root = document.documentElement;
+    const update = () => root.style.setProperty('--hud-h', `${el.offsetHeight}px`);
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      root.style.removeProperty('--hud-h');
+    };
+  }, []);
+
   return (
-    <div className="hud" role="region" aria-label={t('hud.label')}>
+    <div ref={ref} className="hud" role="region" aria-label={t('hud.label')}>
       <span className="hud-item" data-brick data-bonus="100" data-effect="hud" data-label="le compteur de points">
         {t('hud.score')} <b>{hud.score}</b>
       </span>

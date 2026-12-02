@@ -62,7 +62,14 @@ html.chaos #site {
   width: 100vw;
   height: 100vh;
   pointer-events: none;
-  z-index: 60;
+  /* Au-dessus du tableau de bord : la balle reste visible quand elle vient casser le score ou les vies. */
+  z-index: 72;
+}
+
+/* En partie, le site descend sous le tableau de bord pour que rien ne soit caché.
+   --hud-h est mesuré en direct (le tableau peut passer sur deux lignes sur mobile). */
+html.demolition body {
+  padding-top: var(--hud-h, 56px);
 }
 
 /* Caché vers le haut (et non sur le côté) : un décalage horizontal déborderait en arabe (RTL). */
@@ -82,23 +89,20 @@ html.chaos #site {
 /* ---------- Tableau de bord ---------- */
 .hud {
   position: fixed;
-  top: 8px;
-  left: 50%;
-  transform: translateX(-50%);
+  top: 0;
+  left: 0;
+  right: 0;
   z-index: 70;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 0.35rem 0.9rem;
-  width: max-content;
-  max-width: calc(100vw - 16px);
-  padding: 0.45rem 0.6rem 0.45rem 0.9rem;
-  border-radius: 14px;
+  padding: 0.4rem 0.75rem;
   background: #0f172a;
   color: #e2e8f0;
   font: 600 14px/1.3 system-ui, sans-serif;
-  box-shadow: 0 6px 24px rgb(0 0 0 / 0.25);
+  border-bottom: 3px solid #facc15;
   font-variant-numeric: tabular-nums;
 }
 .hud b {
