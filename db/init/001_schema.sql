@@ -9,3 +9,11 @@ CREATE TABLE IF NOT EXISTS scores (
 );
 
 CREATE INDEX IF NOT EXISTS scores_rank_idx ON scores (score DESC, duration_ms ASC);
+
+-- Formulaire « Signaler une casse »
+CREATE TABLE IF NOT EXISTS reports (
+  id         SERIAL PRIMARY KEY,
+  element    VARCHAR(60)  NOT NULL,
+  message    VARCHAR(280) NOT NULL,
+  created_at TIMESTAMPTZ  NOT NULL DEFAULT now()
+);

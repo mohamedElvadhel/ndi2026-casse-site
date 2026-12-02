@@ -9,10 +9,14 @@ export type ScoreInput = {
 
 export type Score = ScoreInput & { id: number; createdAt: string };
 
+/** Signalement « Signaler une casse » : l'élément cassé et ce qui s'est passé. */
+export type ReportInput = { element: string; message: string };
+
 export interface ScoreStore {
   kind: 'memory' | 'postgres';
   add(input: ScoreInput): Promise<Score>;
   top(limit: number): Promise<Score[]>;
+  addReport(input: ReportInput): Promise<{ ticket: number }>;
 }
 
 const byRank = (a: Score, b: Score) => b.score - a.score || a.durationMs - b.durationMs;
@@ -20,6 +24,7 @@ const byRank = (a: Score, b: Score) => b.score - a.score || a.durationMs - b.dur
 /** Stockage en mémoire : utilisé quand DATABASE_URL n'est pas défini (dev, démo). */
 export function createMemoryStore(): ScoreStore {
   const rows: Score[] = [];
+  const reports: ReportInput[] = [];
   let nextId = 1;
   return {
     kind: 'memory',
@@ -32,6 +37,11 @@ export function createMemoryStore(): ScoreStore {
     },
     async top(limit) {
       return rows.slice(0, limit);
+    },
+    async addReport(input) {
+      reports.push(input);
+      if (reports.length > 500) reports.shift();
+      return { ticket: reports.length };
     },
   };
 }
@@ -77,6 +87,13 @@ export function createPgStore(connectionString: string): ScoreStore {
         [limit],
       );
       return rows.map(fromRow);
+    },
+    async addReport(r) {
+      const { rows } = await pool.query<{ id: number }>(
+        'INSERT INTO reports (element, message) VALUES ($1, $2) RETURNING id',
+        [r.element, r.message],
+      );
+      return { ticket: rows[0].id };
     },
   };
 }

@@ -4,9 +4,21 @@ import helmet from 'helmet';
 import { z } from 'zod';
 import { createStore, type ScoreStore } from './store';
 
-/** Barème du jeu : 10 pts × combo (max ×5) par brique, + 100 pts par vie restante (max 3). */
-export const MAX_POINTS_PER_BRICK = 50;
-export const MAX_LIFE_BONUS = 300;
+/**
+ * Barème du jeu (doit rester aligné avec apps/web/src/game) :
+ * - par brique : 10 pts × combo (max ×5) + 5 pts si son débris est rattrapé ;
+ * - bonus : 2 × 100 pts pour casser le tableau de bord, + 100 pts par vie restante (max 3).
+ */
+export const MAX_POINTS_PER_BRICK = 55;
+export const MAX_BONUS = 500;
+
+const shortText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .min(1, 'champ requis')
+    .max(max, `${max} caractères maximum`)
+    .regex(/^[^<>]*$/, 'les chevrons < > ne sont pas autorisés');
 
 export const scoreSchema = z
   .strictObject({
@@ -17,13 +29,18 @@ export const scoreSchema = z
       .max(20, '20 caractères maximum')
       .regex(/^[\p{L}\p{N} _.-]+$/u, 'caractères non autorisés'),
     score: z.number().int().min(0).max(100_000),
-    bricks: z.number().int().min(0).max(200),
+    bricks: z.number().int().min(0).max(1_000),
     durationMs: z.number().int().min(1_000).max(3_600_000),
   })
-  .refine((s) => s.score <= s.bricks * MAX_POINTS_PER_BRICK + MAX_LIFE_BONUS, {
+  .refine((s) => s.score <= s.bricks * MAX_POINTS_PER_BRICK + MAX_BONUS, {
     message: 'score incohérent avec le nombre de briques',
     path: ['score'],
   });
+
+export const reportSchema = z.strictObject({
+  element: shortText(60),
+  message: shortText(280),
+});
 
 export function createApp(store: ScoreStore = createStore()) {
   const app = express();
@@ -40,6 +57,9 @@ export function createApp(store: ScoreStore = createStore()) {
     message: { error: 'trop_de_requetes' },
   });
 
+  const invalid = (res: Response, error: z.ZodError) =>
+    res.status(400).json({ error: 'donnees_invalides', details: z.flattenError(error).fieldErrors });
+
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true, storage: store.kind });
   });
@@ -55,12 +75,19 @@ export function createApp(store: ScoreStore = createStore()) {
 
   app.post('/api/scores', writeLimiter, async (req, res, next) => {
     const parsed = scoreSchema.safeParse(req.body);
-    if (!parsed.success) {
-      res.status(400).json({ error: 'donnees_invalides', details: z.flattenError(parsed.error).fieldErrors });
-      return;
-    }
+    if (!parsed.success) return void invalid(res, parsed.error);
     try {
       res.status(201).json(await store.add(parsed.data));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/reports', writeLimiter, async (req, res, next) => {
+    const parsed = reportSchema.safeParse(req.body);
+    if (!parsed.success) return void invalid(res, parsed.error);
+    try {
+      res.status(201).json(await store.addReport(parsed.data));
     } catch (err) {
       next(err);
     }
